@@ -115,6 +115,46 @@ If there are enough resources, manual file review should be conducted in a sandb
 
 Adding some automation to the review could be helpful, which is a harsh process and should be well studied before its usage. Some services (_e.g._ Virus Total) provide APIs to scan files against well known malicious file hashes. Some frameworks can check and validate the raw content type and validating it against predefined file types, such as in [ASP.NET Drawing Library](https://docs.microsoft.com/en-us/dotnet/api/system.drawing.imaging.imageformat). Beware of data leakage threats and information gathering by public services.
 
+
+### Example: Node.js File Upload with Virus Scanning (Pompelmi v1.0.0)
+
+The following example demonstrates how to securely handle file uploads in Node.js and scan them using Pompelmi, a lightweight non-blocking wrapper around ClamAV.
+
+```js
+const express = require("express");
+const multer = require("multer");
+const pompelmi = require("pompelmi");
+
+const app = express();
+const upload = multer({ dest: "uploads/" });
+
+app.post("/upload", upload.single("file"), async (req, res) => {
+    try {
+        const filePath = req.file.path;
+
+        // Scan file using Pompelmi
+        const result = await pompelmi.scan(filePath);
+
+        if (result === "Malicious") {
+            return res.status(400).send("File is malicious!");
+        }
+
+        if (result === "ScanError") {
+            return res.status(500).send("Error scanning file.");
+        }
+
+        res.send("File uploaded and scanned successfully!");
+
+    } catch (error) {
+        res.status(500).send("Server error");
+    }
+});
+
+app.listen(3000, () => {
+    console.log("Server running on port 3000");
+});
+```
+
 ### File Storage Location
 
 The location where the files should be stored must be chosen based on security and business requirements. The following points are set by security priority, and are inclusive:
